@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Dive · Lesson 25</title>
+<style>
+  :root {
+    --ink: #0f2a3f; --body: #23394a; --muted: #5e7385; --card: #ffffff; --line: #d6e3ec;
+    --sea1: #0b4f6c; --sea2: #062a3d; --sea3: #021521; --teal: #10b5a8; --gold: #f2b134; --coral: #f26b5b;
+    --hl: #ffe27a; --q: #ffd3cc; --foam: #eef7fb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, "PingFang SC", sans-serif; color: var(--ink); background: var(--foam); overflow: hidden; }
+  button { font: inherit; cursor: pointer; }
+  textarea { font: inherit; }
+
+  /* ---------- HUB ---------- */
+  #hub { position: fixed; inset: 0; color: #e8f6fb; overflow: auto; padding: 3vh 16px 2vh;
+    background: radial-gradient(ellipse at 50% -10%, #3fb6d9 0, transparent 55%), linear-gradient(180deg, #0f6e8f 0%, #0a4a66 35%, #052a3d 70%, #01121c 100%); }
+  #hub .wrap { max-width: 1050px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; min-height: 100%; }
+  #hub .eyebrow { letter-spacing: .3em; font-size: 13px; opacity: .75; text-align: center; }
+  #hub h1 { font-size: clamp(32px, 5.5vw, 60px); margin: 6px 0 2px; text-align: center; }
+  #hub .tag { opacity: .85; margin-bottom: 2.5vh; font-size: 17px; text-align: center; }
+  .dives { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; width: 100%; }
+  .dive { position: relative; border: 2px solid rgba(255,255,255,.35); border-radius: 18px; padding: 12px 10px 14px; color: #fff; text-align: left; min-height: 170px; display: flex; flex-direction: column; justify-content: space-between; transition: transform .2s, border-color .2s; box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+  .dive:hover { transform: translateY(-6px); border-color: #fff; }
+  .dive .depth { font-weight: 800; font-size: 20px; }
+  .dive .em { font-size: 40px; text-align: center; }
+  .dive .nm { font-weight: 700; font-size: 15px; }
+  .dive .sm { font-size: 12px; opacity: .85; }
+  .dive .got { position: absolute; top: 8px; right: 10px; font-size: 18px; }
+  #hubInfo { margin-top: 2.5vh; width: min(780px, 100%); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: 12px 18px; display: flex; gap: 16px; align-items: center; }
+  #hubInfo .big { font-size: 38px; }
+  #hubInfo h3 { margin: 0 0 3px; font-size: 19px; }
+  #hubInfo p { margin: 0; opacity: .82; font-size: 14px; font-family: "PingFang SC", sans-serif; }
+  #hubInfo button { margin-left: auto; background: var(--gold); color: #1b1b1b; border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700; white-space: nowrap; }
+  .dex { margin-top: 2.5vh; width: 100%; }
+  .dex h4 { margin: 0 0 8px; font-size: 15px; letter-spacing: .12em; opacity: .8; text-align: center; }
+  .dexrow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .dexcard { background: rgba(255,255,255,.07); border: 1px dashed rgba(255,255,255,.3); border-radius: 12px; padding: 8px; text-align: center; font-size: 12px; min-height: 92px; }
+  .dexcard .e { font-size: 30px; filter: grayscale(1) brightness(.4); }
+  .dexcard.on { background: rgba(255,255,255,.14); border-style: solid; cursor: pointer; }
+  .dexcard.on .e { filter: none; }
+  .hubtools { margin-top: 2vh; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .hubtools button { background: rgba(255,255,255,.1); color: #e8f6fb; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 8px 14px; font-size: 14px; font-family: "PingFang SC", sans-serif; }
+  #hub .hint { margin-top: auto; padding-top: 2vh; font-size: 12px; opacity: .55; font-family: "PingFang SC", sans-serif; text-align: center; }
+  #fact { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #fff; color: var(--ink); border-radius: 14px; padding: 12px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.35); max-width: min(560px, 92vw); display: none; z-index: 50; font-size: 16px; }
+
+  /* ---------- DECK ---------- */
+  #deck { position: fixed; inset: 0; display: none; flex-direction: column; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--sea2); color: #e8f6fb; font-size: 14px; flex-wrap: wrap; }
+  .bar button { border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; border-radius: 8px; padding: 5px 10px; }
+  .bar .title { font-weight: 700; margin-left: 6px; }
+  .gauge { margin-left: 8px; font-variant-numeric: tabular-nums; color: var(--gold); font-weight: 700; }
+  .dots { display: flex; gap: 4px; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.3); }
+  .dot.on { background: var(--gold); }
+  .stage { flex: 1; display: flex; justify-content: center; padding: 3vh 4vw; overflow: auto; }
+  .slide { width: 100%; max-width: 1100px; margin: auto 0; text-align: center; font-size: calc(var(--fs, 1) * 1rem); }
+  .note { background: #fff8e8; border-top: 1px dashed #e5c98a; padding: 6px 16px; font-family: "PingFang SC", sans-serif; font-size: 14px; color: #6b5a33; min-height: 34px; }
+  .note.hide { display: none; }
+
+  .kick { color: var(--teal); font-weight: 800; letter-spacing: .14em; font-size: .9em; text-transform: uppercase; }
+  .em-big { font-size: 5em; line-height: 1.1; }
+  .h-big { font-size: 3.3em; font-weight: 800; margin: .1em 0; }
+  .h-mid { font-size: 2.1em; font-weight: 800; margin: .2em 0 .5em; }
+  .sub { font-size: 1.4em; color: var(--muted); }
+  .quote { font-size: 1.5em; line-height: 1.55; margin: .3em auto .8em; max-width: 900px; font-style: italic; }
+  .callout { margin-top: 2.5vh; font-size: 1.35em; font-weight: 700; color: var(--teal); }
+  .zh { font-family: "PingFang SC", sans-serif; font-size: .85em; color: var(--muted); }
+
+  .cards { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 1.3vw; text-align: left; }
+  .c { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1em 1.1em; font-size: 1.2em; line-height: 1.45; color: var(--body); }
+  .c b { display: block; font-size: .8em; letter-spacing: .08em; margin-bottom: .35em; color: var(--sea1); }
+
+  .bigbtn { background: var(--teal); color: #fff; border: 0; border-radius: 12px; padding: .5em 1.1em; font-size: 1.1em; font-weight: 700; }
+  .ghost { background: #fff; color: var(--ink); border: 2px solid var(--line); }
+  .btnrow { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 1.8vh; }
+
+  .flash { font-size: 5.5em; font-weight: 800; margin: .3em 0; letter-spacing: .02em; }
+  .mark { display: inline-flex; gap: 10px; }
+  .mark button { border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: .4em 1em; font-size: 1.2em; font-weight: 700; }
+  .mark button.on.ok { background: #2fb36a; color: #fff; border-color: #2fb36a; }
+  .mark button.on.no { background: var(--coral); color: #fff; border-color: var(--coral); }
+  .timer { font-variant-numeric: tabular-nums; font-size: 1.6em; font-weight: 800; color: var(--sea1); margin-left: 8px; }
+
+  .sorter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1vw; margin-bottom: 2vh; }
+  .animal { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: .6em .3em; cursor: pointer; transition: .15s; }
+  .animal .e { font-size: 2.6em; }
+  .animal .t { font-weight: 700; font-size: 1.05em; }
+  .animal .s { font-size: .8em; color: var(--muted); min-height: 1.2em; font-family: "PingFang SC", sans-serif; }
+  .animal.seen { border-color: #2fb36a; background: #eafaf1; }
+  .animal.never { border-color: #8a7ad6; background: #f1eefc; }
+  .animal.fav { outline: 4px solid var(--gold); }
+
+  .passage { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 2.5vh 3vw; text-align: left; font-size: 1.45em; line-height: 1.95; max-height: 58vh; overflow: auto; }
+  .passage p { margin: 0 0 .6em; }
+  .passage .credit { font-size: .6em; color: var(--muted); }
+  .w { border-radius: 6px; cursor: pointer; padding: 0 .04em; }
+  .w.q { background: var(--q); box-shadow: 0 0 0 2px var(--q); }
+  .w.ev { background: var(--hl); box-shadow: 0 0 0 2px var(--hl); }
+  .w.cut::after { content: " /"; color: var(--teal); font-weight: 800; }
+  .w.stress { font-weight: 800; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; }
+  .w.model::after { content: " /"; color: var(--coral); font-weight: 800; }
+  .tally { margin-top: 1vh; color: var(--muted); font-family: "PingFang SC", sans-serif; }
+
+  .frames { display: grid; gap: 1.4vh; text-align: left; max-width: 980px; margin: 0 auto; }
+  .frame { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: .7em 1em; }
+  .frame label { display: block; font-size: 1.15em; font-weight: 700; color: var(--ink); margin-bottom: .35em; }
+  .frame textarea { width: 100%; border: 1px dashed #b9cbd8; border-radius: 10px; padding: .5em .7em; font-size: 1.15em; resize: vertical; min-height: 2.5em; background: #fbfdfe; color: var(--body); }
+  .frame textarea:focus { outline: 2px solid var(--teal); background: #fff; }
+  .choice { display: flex; gap: 8px; flex-wrap: wrap; }
+  .choice button { border: 2px solid var(--line); background: #fff; border-radius: 10px; padding: .3em .9em; font-size: 1em; }
+  .choice button.on { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .scaffold { display: none; background: #f2fbfa; border: 1px dashed var(--teal); border-radius: 10px; padding: .5em .8em; margin-top: .5em; font-size: 1.05em; color: var(--body); }
+  .scaffold.show { display: block; }
+  .help { margin-top: .5em; background: none; border: 1px dashed #b9cbd8; color: var(--muted); border-radius: 10px; padding: .25em .8em; font-size: .9em; font-family: "PingFang SC", sans-serif; }
+
+  .ladder { max-width: 900px; margin: 0 auto; text-align: left; }
+  .rung { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .6em 1em; margin-top: .8vh; font-size: 1.15em; display: none; }
+  .rung.show { display: block; }
+  .rung .lv { font-family: "PingFang SC", sans-serif; font-size: .75em; color: var(--muted); }
+
+  .match { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw 3vw; text-align: left; }
+  .pcard, .scard { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: .7em 1em; font-size: 1.15em; cursor: pointer; transition: .15s; position: relative; }
+  .pcard.sel { border-color: var(--gold); box-shadow: 0 0 0 3px #fde6b3; }
+  .pcard.done, .scard.done { background: #eafaf1; border-color: #2fb36a; cursor: default; }
+  .scard.wrong { animation: shake .35s; border-color: var(--coral); }
+  .tagn { position: absolute; top: -10px; left: -10px; background: var(--sea1); color: #fff; width: 1.7em; height: 1.7em; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .85em; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+  .tpanel { margin-top: 1.5vh; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; align-items: center; font-family: "PingFang SC", sans-serif; font-size: .95em; color: var(--muted); background: #fff8e8; border: 1px dashed #e5c98a; border-radius: 12px; padding: .5em .9em; }
+  .pills { display: inline-flex; gap: 4px; }
+  .pill { min-width: 2em; height: 2em; border-radius: 999px; border: 2px solid var(--line); background: #fff; font-weight: 700; color: var(--body); padding: 0 .5em; }
+  .pill.on { background: var(--gold); border-color: var(--gold); color: #1b1b1b; }
+  .pill.s.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+  .chart { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1em; max-width: 760px; margin: 0 auto; }
+  .summary { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 1em 1.3em; font-size: .95em; max-height: 46vh; overflow: auto; white-space: pre-wrap; font-family: "PingFang SC", Menlo, monospace; line-height: 1.6; }
+  .surface { display: inline-block; border-radius: 30px; padding: 3vh 5vw; background: linear-gradient(180deg, #e8f8ff, #ffffff); border: 3px solid #9fd8ea; }
+
+  @media (max-width: 760px) {
+    .slide { font-size: calc(var(--fs, 1) * .72rem); }
+    .dives, .dexrow { grid-template-columns: repeat(4, 1fr); }
+    .cards { grid-template-columns: 1fr; }
+    .sorter { grid-template-columns: repeat(3, 1fr); }
+    .match { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="hub"><div class="wrap">
+  <div class="eyebrow">LESSON 25 · OXFORD DISCOVER 3 · UNIT 18</div>
+  <h1>🤿 Deep Dive</h1>
+  <div class="tag">The Fantastic Undersea Life of Jacques Cousteau · Why do we explore?</div>
+  <div class="dives" id="dives"></div>
+  <div id="hubInfo"></div>
+  <div class="dex"><h4>OCEAN LOG · 完成一轮，收集一种海洋动物（点开看冷知识）</h4><div class="dexrow" id="dex"></div></div>
+  <div class="hubtools">
+    <button id="toSummary">📋 课堂记录汇总</button>
+    <button id="resetAll">🗑 清空本设备上的记录</button>
+  </div>
+  <div class="hint">点卡片进入 · ← → 翻页，N 显示 / 隐藏老师提示，Esc 回到总入口 · 课文来自课本，仅供本地课堂使用 · 记录只存在这台设备的浏览器里</div>
+</div></div>
+<div id="fact"></div>
+
+<div id="deck">
+  <div class="bar">
+    <button id="home">⌂ Dive map</button>
+    <span class="title" id="dtitle"></span><span class="gauge" id="gauge"></span>
+    <div class="dots" id="dots"></div>
+    <button id="prev">‹</button><span id="count"></span><button id="next">›</button>
+    <button id="fsm">A−</button><button id="fsp">A+</button>
+    <button id="ntog">老师提示</button>
+  </div>
+  <div class="stage" id="stage"><div class="slide" id="slide"></div></div>
+  <div class="note" id="note"></div>
+</div>
+
+<script>
+// ---------- text (Oxford Discover 3, Unit 18, pp.178–179 · checked against the book page images) ----------
+const PASSAGE = [
+  'Jacques Cousteau loved the sea. He spent his whole life exploring it. He wanted to share its beauty with the world.',
+  'Growing up in France, little Jacques was weak and sick. Doctors encouraged him to swim to build up his strength. He discovered that he loved the water.',
+  'A friend gave him a pair of goggles so that he could see underwater. Those goggles changed his life forever.',
+  '“Sometimes we are lucky enough to know that our lives have been changed. It happened to me that summer’s day when my eyes opened to the world beneath the surface of the sea.”',
+  'Cousteau wanted to stay underwater longer to see even more. The diving suits of his day were heavy and big. They didn’t allow much freedom of movement, and an air hose tethered the diver to a boat.',
+  'Cousteau and his friend Emile Gagnan created a breathing device they called the Aqua-Lung. It was the first machine that would let a diver breathe underwater for a long time.',
+  '“I flew without wings.”',
+  'Now Cousteau was free to explore. A silent world opened up to him.',
+  'Cousteau bought a boat and turned it into a research lab and film studio. He sailed all over the world.',
+  '“What is a scientist after all? It is a curious man looking through a keyhole, the keyhole of nature, trying to know what’s going on.”',
+  'Cousteau explored the freezing waters of Antarctica and found them filled with penguins, humpback whales, and squid.',
+  'Jacques Cousteau was the world’s king of the oceans. He produced fifty books, two encyclopedias, and dozens of documentary films.',
+  'His TV series, The Undersea World of Jacques Cousteau, brought whales, octopuses, otters, and dolphins right into people’s living rooms.',
+  'While exploring off the coast of Australia, Cousteau and his crew saw coral reefs, kelp forests, and sponge gardens. They came face to face with the leafy sea dragon.',
+  'Cousteau created the Cousteau Society. This group teaches people about ocean life and protecting our seas from pollution.',
+  '“We protect what we love.”',
+  'Jacques Cousteau loved the sea. He shared its beauty with the world so that everyone could love and care for it, too.'
+];
+const WORDS5 = ['stressful', 'independent', 'responsibilities', 'reflect', 'adjust'];
+const ANIMALS = [['🪸', 'coral'], ['🐋', 'humpback whale'], ['🐬', 'dolphin'], ['🐉', 'leafy sea dragon'], ['🐙', 'octopus'], ['🐧', 'penguin'], ['🦑', 'squid'], ['🦦', 'otter'], ['🌿', 'kelp'], ['🥽', 'goggles']];
+const PROBLEMS = [
+  ['p1', 'Cousteau was a weak and sickly boy.', 'Doctors encouraged him to swim.'],
+  ['p2', 'Cousteau couldn’t see underwater.', 'Cousteau’s friend gave him a pair of goggles.'],
+  ['p3', 'Cousteau wanted to stay underwater longer.', 'Cousteau and his friend Emile created the Aqua-Lung.'],
+  ['p4', 'Cousteau wanted to protect the seas from pollution.', 'Cousteau created the Cousteau Society.'],
+];
+const SOL_ORDER = [3, 0, 2, 1]; // shuffled display order of solutions
+const DEX = [
+  ['🐧', 'Penguin', 'Penguins cannot fly in the air, but they “fly” underwater with their flippers.'],
+  ['🐬', 'Dolphin', 'A dolphin is a mammal, not a fish. It breathes air through a blowhole on its head.'],
+  ['🦑', 'Squid', 'A squid has three hearts. It can shoot out ink to escape from danger.'],
+  ['🐙', 'Octopus', 'An octopus has three hearts and blue blood. It can change colour to hide.'],
+  ['🐋', 'Humpback whale', 'Male humpback whales sing long songs that can last for many minutes.'],
+  ['🦦', 'Sea otter', 'Sea otters use rocks as tools to break open shells.'],
+  ['🐉', 'Leafy sea dragon', 'Its leaf-shaped body helps it hide in seaweed. The father carries the eggs.'],
+];
+
+// ---------- storage (this device only) ----------
+const KEY = 'lesson25_deepdive_v1';
+let DB = {};
+try { DB = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { DB = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
+const get = (k, d) => (k in DB ? DB[k] : d);
+const put = (k, v) => { DB[k] = v; save(); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- rounds ----------
+const ROUNDS = [
+  { name: 'Check In', depth: '0 m', zh: '灵修 · 开场', em: '⛵', c1: '#63c7e6', c2: '#2a8fb5', min: '0–10′',
+    info: 'Big Idea → Today’s Mission → 经文灵修打卡（诗篇 104:24–25，中英）→ 灵修打卡四问 → Daily Self-Care 五句 → Evidence Check（第 24 课的一周计划）→ 5 个词秒认。',
+    slides: [
+      { t: 'title', em: '🤿', kick: 'Lesson 25 · Oxford Discover 3 · Unit 18', big: 'Deep Dive', sub: 'Good readers notice what is not clear — and fix it.',
+        note: '第三阶段第一课。主目标：读一篇没读过的传记，自己发现哪里没读懂、先猜再查，用自己的话说出 Cousteau 的问题和解决办法，并指出原文依据。达标：4 组里至少 3 组编码 2、支持 ≤ 1。起始支持程度 2。' },
+      { t: 'mission', note: '和以前一样，先看今天的路线图。点任一行可以直接跳过去。时间紧时保留：Read for Meaning → Deep Reading → Reading Fluency → Exit。' },
+      { t: 'devotion', note: '经文灵修打卡（和第 13、14 课一样）：先一起读英文和中文经文，再连到今天的阅读，最后一句话回答今日反思。' },
+      { t: 'spirit', note: '灵修打卡：每题一句话，不展开太久（第 13 课的提醒：保留关系建立，也保护学习时间）。这一页和下一页 Self-Care 的内容**不进课堂记录汇总**。' },
+      { t: 'frames', id: 'care', kick: 'Daily Self-Care · Speak in Complete Sentences', title: '5 Complete Sentences', grid: true,
+        prompts: ['FEEL — I feel ___ because ___.', 'NEED — Today I need ___.', 'GRATITUDE — I am grateful for ___ because ___.', 'NOTICE — I notice ___ about God / myself.', 'ACTION — At ___, I will ___; evidence: ___.'],
+        private: true, note: '和以前一样说五句完整句子。这一页的内容**不进汇总**（保护他说的心里话）。' },
+      { t: 'frames', id: 'evc', kick: 'Evidence Check · Plan → Action → Evidence', title: 'Don’t tell me — show me', grid: true,
+        prompts: ['I PLANNED TO … (Lesson 24 one-week plan)', 'I ACTUALLY …', 'THE EVIDENCE IS … (recording / marked text / notebook)', 'What helped? What blocked me?'],
+        note: '检查第 24 课最后定的一周计划。没做也没关系：诊断是什么挡住了，再定一个更小的下一步。' },
+      { t: 'flash', note: 'Retrieval：5 个词，每个 3 秒（计时器到 3 秒变红）。3 秒内读对点 ✓，读错或超时点 ✗。这是第 24 课录音结论的第二个痕迹，不教、不纠正。' },
+    ] },
+  { name: 'Before Reading', depth: '10 m', zh: '读前', em: '🐬', c1: '#3fb0d6', c2: '#1d7aa6', min: '10–13′',
+    info: 'Big Question：先说他自己的想法 → 看标题和图预测 → 海洋动物词（见过 / 没见过，选最感兴趣的一种）。',
+    slides: [
+      { t: 'frames', id: 'bq', kick: 'Big Question · Your ideas first', title: 'Why do we explore?', sub: 'Two ideas. 中文也可以。',
+        prompts: ['Idea 1: People explore because ___', 'Idea 2: ___', 'PREDICT — Title: “The Fantastic Undersea Life of Jacques Cousteau”. What will this biography tell us?'],
+        note: '先让他自己想，老师不给例子。课本的答案是 “To find new places.”，他的想法比课本多，就具体表扬。最后一问是读前预测（和第 17、19 课的 Before Reading 一样）。' },
+      { t: 'sort', note: '点一次 = 见过（绿），点两次 = 没见过（紫），点三次取消。点 ☆ = 最感兴趣。生物是他的兴趣开关，可以多聊一句，但控制在 2 分钟。' },
+    ] },
+  { name: 'Read for Meaning', depth: '30 m', zh: '冷读 · 主旨 · 段落地图', em: '🦑', c1: '#2a92c4', c2: '#145f8f', min: '13–25′',
+    info: 'Reading Focus 规则 → Cold Read（标出不懂的词）→ Gist Check → Paragraph Map（他一生的 6 个阶段排顺序）。',
+    slides: [
+      { t: 'cards', kick: 'Reading Focus · The Rule', title: 'Stop and ask: “What’s not clear?”', n: 4,
+        items: [['01 · GIST', 'What is the text mostly about?'], ['02 · MAP', 'What does each part of his life add?'], ['03 · WORDS', 'Tap words that are NOT clear: <span class="w q">?</span>'], ['04 · EVIDENCE', 'Which sentence proves it?']],
+        callout: 'Good readers notice when they don’t understand.', note: '1 分钟交代规则（和第 19 课 Reading Focus 一样）。强调：标出不懂的地方是本事，不是缺点。' },
+      { t: 'passage', mode: 'q', note: 'Cold Read：老师不提示、不解释。他自己点不懂的词（粉色）。计时只是记录，不催。' },
+      { t: 'frames', id: 'gist', kick: 'Gist Check', title: 'In ONE sentence: what is this biography mainly about?', sub: 'A main idea covers the WHOLE text, not one interesting detail. 中文也可以。',
+        prompts: ['This biography is mainly about ___'], score: { key: 'gist', label: 'Gist 编码' },
+        note: '编码：0 = 说不出 / 说错；1 = 照念原文某句；2 = 用自己的话说对（中文也算）。主旨要盖住全文：一生爱海、探索、分享、保护，不只是“发明了 Aqua-Lung”。' },
+      { t: 'pmap', note: 'Paragraph Map：按他一生的顺序点 6 张卡。第一次点错会记下来。点完后问一句：哪一张是转折点？为什么？' },
+    ] },
+  { name: 'Vocabulary Clinic', depth: '60 m', zh: '词汇诊所', em: '🐙', c1: '#1f74a8', c2: '#0e4673', min: '25–31′',
+    info: '只处理高价值词。老师先示范 Aqua-Lung（aqua + lung）→ 他对自己标的词：先猜 → 写线索 → 再查。',
+    slides: [
+      { t: 'model', note: 'I do（老师示范 1 分钟）：Aqua-Lung = aqua（水）+ lung（肺）→ 在水里帮你呼吸的“肺”。再对照原文 “a breathing device … let a diver breathe underwater”。' },
+      { t: 'clarify', note: 'You do：他标的词自动出现在这里（最多 4 个）。先猜 → 选线索 → 再查（词典或 AI）→ 猜对 / 接近 / 猜错。只挑影响理解的词，不抄所有生词。猜错也是好证据。' },
+    ] },
+  { name: 'Deep Reading', depth: '100 m', zh: '深读', em: '🐋', c1: '#185f91', c2: '#0a3558', min: '31–43′',
+    info: '主目标：问题 → 解决（配对 + 用自己的话解释 + 原文依据）→ 推断（keyhole）→ 60 秒口头复述。',
+    slides: [
+      { t: 'match', note: 'Evidence Question：先点左边的问题，再点右边的解决办法。第一次点错会记下来。真正的证据在下一页的解释。' },
+      { t: 'explain', note: '主目标。每组：用自己的话说因果 + 指出原文句子（可以回冷读页找）。句子框架默认藏着，用了会记。老师给每组打编码和支持程度；撤除规则：同级连续 2 次做对 → 下一组降一级。' },
+      { t: 'ladder', note: 'Inference：先让他自己说；卡住才点“需要提示”，点几次自动记成支持 1 / 2 / 3。中文解释也算。' },
+      { t: 'frames', id: 'sum60', kick: '60-Second Oral Summary', title: 'Close the text. Tell me his life in 60 seconds.', sub: 'Use your Paragraph Map. 中文也可以，但先试英文。',
+        prompts: ['老师记关键词（他说到了哪几个阶段）：'], score: { key: 'sum60', label: '复述编码' }, timer: 60,
+        note: '合上课文，看着自己的段落地图说。说错不打断。编码：0 = 说不出；1 = 背原文句子；2 = 用自己的话串起来。' },
+    ] },
+  { name: 'Reading Fluency', depth: '150 m', zh: '朗读', em: '🦦', c1: '#12507d', c2: '#062a45', min: '43–53′',
+    info: '完整循环：Cold Read 录音 → 诊断 3 个问题 → 划意群 → 标重读 → 跟读 → Final Read 录音 → 对比自评。',
+    slides: [
+      { t: 'fread', n: 1, note: 'Read 1（冷读）：录音，读完前不纠正。这段有 underwater、movement、tethered、device 等多音节词，正好接第 24 课录音的发现。' },
+      { t: 'diag', note: '只挑 3 个最值得改的问题（和第 17 课一样：Only 3–5 Problems）。先让他自己说听到了什么，再补充。' },
+      { t: 'fmark', note: '点词：Chunk 模式点意群结尾（出现 /）；Stress 模式点要重读的词。先让他自己划，再对照老师的版本。然后老师示范一个意群，他跟读（Echo）。' },
+      { t: 'fread', n: 2, note: 'Read 2（Final Read）：同一段，录音。不停下来纠正。' },
+      { t: 'fscore', note: '两次录音各听一遍，他先自评，再说一个“我听得到的进步”。' },
+    ] },
+  { name: 'Exit', depth: '↑ 0 m', zh: '收尾', em: '🐉', c1: '#0c3f63', c2: '#03192b', min: '53–60′',
+    info: 'Desired Future 连接 + 明天的第一步 → Exit Evidence → 进度图 → Homework → Big Idea → 课堂记录。',
+    slides: [
+      { t: 'dfuture', note: 'Your Desired Future · Step 5 Adapt & Persevere：Cousteau 每次被挡住（看不见、待不久），就造一个工具解决。连到他自己：学英语时被什么挡住？可以造什么“工具”？' },
+      { t: 'exitev', note: 'Exit Evidence：他能拿出来的证据打勾。拿不出的那一项，就是下节课的起点。' },
+      { t: 'progress', note: '“我需要的帮助”进度图：他自己选今天“问题与解决”需要几级帮助，老师也选一个。第三阶段第一个点。' },
+      { t: 'homework', note: '作业小、看得见、能检查（和以前一样）。写作“We protect what we love”放在作业里，下节课 Evidence Check 先看。' },
+      { t: 'feedback', note: 'Big Idea + 一句具体反馈 + 下一步（下节课一开始检查）。' },
+      { t: 'summary', note: '课后复制或下载。记录只存在这台设备的浏览器里。' },
+    ] },
+];
+const PMAP = [
+  ['m1', 'A weak, sick boy in France learns to swim.'],
+  ['m2', 'A pair of goggles opens the underwater world to him.'],
+  ['m3', 'He and Emile create the Aqua-Lung to stay underwater longer.'],
+  ['m4', 'He turns a boat into a lab and explores from Antarctica to Australia.'],
+  ['m5', 'He shares the ocean through books, films and TV.'],
+  ['m6', 'He starts the Cousteau Society to protect the seas.'],
+];
+const PMAP_SHOW = [3, 0, 5, 2, 4, 1];
+const FLUENCY = 'Cousteau wanted to stay underwater longer to see even more. The diving suits of his day were heavy and big. They didn’t allow much freedom of movement, and an air hose tethered the diver to a boat. Cousteau and his friend Emile Gagnan created a breathing device they called the Aqua-Lung. It was the first machine that would let a diver breathe underwater for a long time.';
+const FL_MODEL_CUTS = [5, 9, 19, 26, 30, 33, 36, 42, 46, 50, 55, 62, 66]; // word positions: longer / more. / big. / movement, / hose / diver / boat. / Gagnan / device / Aqua-Lung. / machine / underwater(2nd) / time.
+const DIAG = ['inaccurate pronunciation', 'missing endings / word forms', 'word-by-word reading', 'weak phrase boundaries', 'flat stress / intonation'];
+
+let cur = 0, idx = 0, fs = 1, notesOn = true;
+const $ = id => document.getElementById(id);
+
+// ---------- hub ----------
+function gotDex(i) { return !!get(`dex_${i}`); }
+function buildHub() {
+  $('dives').innerHTML = ROUNDS.map((r, i) => `<button class="dive" style="background:linear-gradient(170deg, ${r.c1}, ${r.c2})" data-i="${i}">${gotDex(i) ? `<span class="got">${DEX[i][0]}</span>` : ''}<div class="depth">${r.depth}</div><div class="em">${r.em}</div><div><div class="nm">${i + 1} · ${r.name}</div><div class="sm">${r.min}</div></div></button>`).join('');
+  document.querySelectorAll('.dive').forEach(d => { d.onmouseenter = () => showInfo(+d.dataset.i); d.onclick = () => openDeck(+d.dataset.i); });
+  $('dex').innerHTML = DEX.map(([e, n], i) => `<div class="dexcard ${gotDex(i) ? 'on' : ''}" data-i="${i}"><div class="e">${e}</div>${gotDex(i) ? n : '???'}</div>`).join('');
+  document.querySelectorAll('.dexcard.on').forEach(c => c.onclick = () => { const f = DEX[+c.dataset.i]; $('fact').innerHTML = `<b>${f[0]} ${f[1]}</b><br>${f[2]}`; $('fact').style.display = 'block'; clearTimeout(window._ft); window._ft = setTimeout(() => $('fact').style.display = 'none', 6000); });
+  showInfo(cur);
+}
+function showInfo(i) {
+  const r = ROUNDS[i];
+  $('hubInfo').innerHTML = `<div class="big">${r.em}</div><div><h3>${r.depth} · ${r.name}</h3><p>${r.zh} · ${r.min} · ${r.info}</p></div><button onclick="openDeck(${i})">Dive →</button>`;
+}
+
+// ---------- deck ----------
+function openDeck(i, s = 0) { cur = i; idx = s; $('hub').style.display = 'none'; $('deck').style.display = 'flex'; render(); }
+function goHub() { stopTimers(); $('deck').style.display = 'none'; $('hub').style.display = 'block'; buildHub(); }
+const head = s => `${s.kick ? `<div class="kick">${s.kick}</div>` : ''}${s.title ? `<div class="h-mid">${s.title}</div>` : ''}${s.sub ? `<div class="sub" style="margin:-.3em 0 1em">${s.sub}</div>` : ''}`;
+const pills = (key, vals, cls = '') => `<span class="pills">${vals.map(v => `<button class="pill ${cls} ${String(get(key)) === String(v) ? 'on' : ''}" data-k="${key}" data-v="${v}">${v}</button>`).join('')}</span>`;
+const words = (text, i0, cls) => text.split(' ').map((w, j) => `<span class="w ${cls(i0 + j)}" data-i="${i0 + j}">${esc(w)}</span>`).join(' ');
+
+function passageHTML(mode) {
+  const qs = get('qwords', []), ev = get('evwords', []);
+  let n = 0;
+  return `<div class="passage" id="pass" data-mode="${mode}"><div class="kick" style="font-size:.6em">The Fantastic Undersea Life of Jacques Cousteau</div>${PASSAGE.map(p => { const h = `<p>${words(p, n, i => (qs.includes(i) ? 'q' : '') + (ev.includes(i) ? ' ev' : ''))}</p>`; n += p.split(' ').length; return h; }).join('')}<div class="credit">Oxford Discover 3, Unit 18 · text by Dan Yaccarino · for classroom use only</div></div>`;
+}
+const ALLWORDS = PASSAGE.join(' ').split(' ');
+const FLW = FLUENCY.split(' ');
+const flWords = marks => FLW.map((w, i) => `<span class="w ${marks && get('flcut', []).includes(i) ? 'cut' : ''} ${marks && get('flstress', []).includes(i) ? 'stress' : ''}" data-i="${i}">${esc(w)}</span>`).join(' ');
+const clean = w => w.replace(/[“”".,!?’]+$/g, '').replace(/^[“"]+/, '');
+
+function render() {
+  stopTimers();
+  const r = ROUNDS[cur], s = r.slides[idx];
+  $('dtitle').textContent = `${r.depth} · ${r.name}`;
+  $('gauge').textContent = '';
+  $('count').textContent = `${idx + 1} / ${r.slides.length}`;
+  $('dots').innerHTML = r.slides.map((_, k) => `<span class="dot ${k === idx ? 'on' : ''}"></span>`).join('');
+  const el = $('slide'); el.style.setProperty('--fs', fs);
+  let h = '';
+  switch (s.t) {
+    case 'title': h = `<div class="kick">${s.kick}</div><div class="em-big">${s.em}</div><div class="h-big">${s.big}</div><div class="sub">${s.sub}</div>
+      <div class="cards" style="margin-top:4vh">${[['READ', 'A true story of an ocean explorer.'], ['CLARIFY', 'Notice what’s not clear — guess, then check.'], ['EXPLAIN', 'Problem → solution, in your own words.']].map(([t, b]) => `<div class="c"><b>${t}</b>${b}</div>`).join('')}</div>`; break;
+    case 'devotion': h = `<div class="kick">Scripture Check-in · 经文灵修打卡</div><div class="h-mid">Psalm 104:24–25 · 诗篇 104:24–25</div>
+      <div class="quote" style="margin-bottom:.4em">“How many are your works, LORD! In wisdom you made them all; the earth is full of your creatures. There is the sea, vast and spacious, teeming with creatures beyond number — living things both large and small.”</div>
+      <div class="quote" style="font-style:normal;font-size:1.25em;color:var(--muted);margin-top:0">“耶和华啊，你所造的何其多！都是你用智慧造成的；遍地满了你的丰富。那里有海，又大又广，其中有无数的动物，大小活物都有。”</div>
+      <div class="cards" style="--n:2"><div class="c"><b>READING CONNECTION</b>Today we meet a man who looked at the sea with wonder. Read like an explorer: notice, ask, and care.</div><div class="c"><b>今日反思</b>What is one thing in God’s creation that makes you curious? Why?<br><span class="zh">中英文都可以，一句话。</span></div></div>`; break;
+    case 'spirit': h = `<div class="kick">Spiritual Check-in · 灵修打卡</div><div class="h-mid">One sentence each</div>
+      <div class="frames" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">${['CHECK — Did I have quiet time today / this week?', 'NOTICE — What did I notice about God? About myself?', 'RESPOND — One gratitude / prayer / action:', 'TODAY — Today I will ___ at ___. My evidence will be ___.'].map((p, i) => `<div class="frame"><label>${p}</label><textarea data-k="sp_${i}" rows="1" placeholder="中英文都可以">${esc(get('sp_' + i, ''))}</textarea></div>`).join('')}</div>
+      <div class="callout">Not a long answer. One honest sentence.</div>`; break;
+    case 'flash': {
+      const i = get('flashIdx', 0) % 5;
+      h = `<div class="kick">Warm-up · 3-second words</div><div class="sub">See it → say it. 3 seconds.</div>
+        <div class="flash" id="fw">${WORDS5[i]}</div><div><span class="timer" id="ft">0.0</span></div>
+        <div class="btnrow"><span class="mark">${['ok', 'no'].map(v => `<button class="${v} ${get('flash_' + WORDS5[i]) === v ? 'on' : ''}" data-v="${v}">${v === 'ok' ? '✓ 3 秒内读对' : '✗ 读错 / 超时'}</button>`).join('')}</span></div>
+        <div class="btnrow"><button class="bigbtn ghost" id="fprev">‹ 上一个</button><button class="bigbtn" id="fnext">下一个 ›</button></div>
+        <div class="tally">${WORDS5.map(w => `${w} ${get('flash_' + w) === 'ok' ? '✓' : get('flash_' + w) === 'no' ? '✗' : '·'}`).join('　')}</div>`; break;
+    }
+    case 'sort': h = `<div class="kick">Words · Ocean life</div><div class="h-mid">Seen it or never seen it?</div>
+      <div class="sorter">${ANIMALS.map(([e, t]) => { const st = get('sort_' + t, ''); return `<div class="animal ${st} ${get('fav') === t ? 'fav' : ''}" data-a="${t}"><div class="e">${e}</div><div class="t">${t}</div><div class="s">${st === 'seen' ? '见过' : st === 'never' ? '没见过' : ''}</div><button class="help" data-fav="${t}" style="margin-top:.2em">${get('fav') === t ? '⭐' : '☆'}</button></div>`; }).join('')}</div>
+      <div class="frames"><div class="frame"><label>⭐ The most interesting one for me is ___ because ___ <span class="zh">（点卡片上的 ☆ 选最感兴趣的）</span></label><textarea data-k="favwhy" rows="1" placeholder="Type or say it…">${esc(get('favwhy', ''))}</textarea></div></div>`; break;
+    case 'cards': h = `${head(s)}<div class="cards" style="--n:${s.n}">${s.items.map(([t, b]) => `<div class="c"><b>${t}</b>${b}</div>`).join('')}</div>${s.callout ? `<div class="callout">${s.callout}</div>` : ''}`; break;
+    case 'passage': h = `<div class="kick">Cold read · No help</div><div style="margin:.4em 0 1vh"><button class="bigbtn" id="tbtn">${get('readSecs') ? '重新计时' : '▶ 开始读'}</button><span class="timer" id="tm">${fmt(get('readSecs', 0))}</span></div>${passageHTML('q')}<div class="tally" id="tally"></div>`; break;
+    case 'frames': h = `${head(s)}${s.timer ? `<div style="margin-bottom:1vh"><button class="bigbtn" id="cdBtn">▶ ${s.timer} 秒</button><span class="timer" id="cd">${s.timer}</span></div>` : ''}<div class="frames" ${s.grid ? 'style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"' : ''}>${s.prompts.map((p, i) => `<div class="frame"><label>${p}</label><textarea data-k="${s.id}_${i}" rows="1" placeholder="Type here…">${esc(get(`${s.id}_${i}`, ''))}</textarea></div>`).join('')}
+      ${s.scaffold ? `<div class="frame"><button class="help" data-sc="${s.id}">💡 需要句子框架？</button><div class="scaffold ${get('sc_' + s.id) ? 'show' : ''}" id="sc_${s.id}">${s.scaffold}</div></div>` : ''}</div>
+      ${s.score ? `<div class="tpanel">老师 · ${s.score.label}：${pills(s.score.key + '_code', [0, 1, 2])}　语言：${pills(s.score.key + '_lang', ['英文', '中文'], 's')}</div>` : ''}
+      ${s.checks ? `<div class="tpanel">老师勾选：${s.checks.map((c, i) => `<button class="pill ${get(`${s.id}_chk${i}`) ? 'on' : ''}" data-chk="${s.id}_chk${i}">${c}</button>`).join(' ')}</div>` : ''}`; break;
+    case 'mission': h = `<div class="kick">Today’s Mission · Learning Arc</div><div class="h-mid">60 minutes, 7 stops</div>
+      <div class="cards" style="--n:4;margin-bottom:2vh">${[['WHAT', 'Read a true biography of an ocean explorer.'], ['HOW', 'Notice what’s not clear → guess → check → explain.'], ['WHY', 'Real readers fix their own confusion. That is independence.'], ['EVIDENCE', 'Gist · map · problem → solution · 2 recordings']].map(([t, b]) => `<div class="c"><b>${t}</b>${b}</div>`).join('')}</div>
+      <div class="frames">${ROUNDS.map((x, i) => `<div class="frame" data-go="${i}" style="cursor:pointer;display:flex;gap:1em;align-items:center"><span style="font-size:1.6em">${x.em}</span><b style="min-width:9.5em">${i + 1} · ${x.name}</b><span class="zh" style="flex:1">${x.zh}</span><span class="zh">${x.min}</span></div>`).join('')}</div>`; break;
+    case 'pmap': {
+      const ord = get('pmapOrder', []), wrongs = get('pmapWrong', 0);
+      h = `<div class="kick">Paragraph Map · His life in 6 steps</div><div class="h-mid">Tap the cards in the order of his life</div>
+        <div class="match" style="grid-template-columns:1fr 1fr 1fr">${PMAP_SHOW.map(k => { const [id, t] = PMAP[k]; const p = ord.indexOf(id); return `<div class="scard ${p >= 0 ? 'done' : ''}" data-m="${id}">${p >= 0 ? `<span class="tagn">${p + 1}</span>` : ''}${t}</div>`; }).join('')}</div>
+        <div class="tally">顺序点错 ${wrongs} 次${ord.length === 6 ? ' · ✅ 完成' : ''}</div>
+        ${ord.length === 6 ? `<div class="frames" style="margin-top:1.5vh"><div class="frame"><label>Which step was the turning point? Why?（中文也可以）</label><textarea data-k="turn" rows="1">${esc(get('turn', ''))}</textarea></div></div>` : ''}
+        <div class="btnrow"><button class="help" id="pmReset">重新排</button></div>`; break;
+    }
+    case 'fread': {
+      const n = s.n;
+      h = `<div class="kick">Reading Fluency · ${n === 1 ? 'Read 1 · Cold read' : 'Read 2 · Final read'}</div><div class="h-mid">${n === 1 ? 'One read. No rescue.' : 'Same paragraph. Show the change.'}</div>
+        <div class="passage" style="font-size:1.6em;line-height:2.05">${flWords(n === 2)}</div>
+        <div class="btnrow"><button class="bigbtn" id="recBtn" style="background:var(--coral)">⏺ 录音</button><span class="timer" id="rtm">0:00</span><span id="aud${n}"></span></div>
+        <div class="tally" id="recMsg"></div>`; break;
+    }
+    case 'diag': h = `<div class="kick">Fluency Diagnosis · Only 3 problems</div><div class="h-mid">What did you hear in Read 1?</div>
+      <div class="frames"><div class="frame"><label>Tap up to 3:</label><div class="choice">${DIAG.map(d => `<button data-dg="${d}" class="${get('diag', []).includes(d) ? 'on' : ''}">${d}</button>`).join('')}</div></div>
+      <div class="frame"><label>Words I want to fix first（他说的 / 老师听到的）：</label><textarea data-k="diagWords" rows="1">${esc(get('diagWords', ''))}</textarea></div></div>`; break;
+    case 'fmark': h = `<div class="kick">Chunk · Stress · Echo</div><div class="h-mid">Make the meaning audible</div>
+      <div class="modes" style="display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:1.2vh">${[['cut', '/ Chunk'], ['stress', '★ Stress']].map(([m, l], i) => `<button data-fm="${m}" style="border:0;padding:.45em 1em;background:${i === 0 ? 'var(--sea1)' : '#fff'};color:${i === 0 ? '#fff' : 'var(--ink)'}">${l}</button>`).join('')}</div>
+      <div class="passage" id="fpass" data-mode="cut" style="font-size:1.6em;line-height:2.05">${flWords(true)}</div>
+      <div class="btnrow"><button class="help" id="showModel">👀 对照老师的意群</button><button class="help" id="clrMarks">清除标记</button></div>
+      <div class="tally" id="fmTally"></div>`; break;
+    case 'fscore': {
+      const rows = ['Accuracy', 'Chunking', 'Stress', 'Prosody'];
+      h = `<div class="kick">Fluency Evidence · Self-score</div><div class="h-mid">Read 1 → Read 2</div>
+        <div class="frames">${rows.map(r => `<div class="frame" style="display:flex;gap:1em;align-items:center;flex-wrap:wrap"><b style="min-width:7em">${r}</b><span class="zh">Read 1</span>${pills('fs1_' + r, [1, 2, 3, 4, 5], 's')}<span class="zh">Read 2</span>${pills('fs2_' + r, [1, 2, 3, 4, 5], 's')}</div>`).join('')}
+        <div class="frame"><label>One improvement I can HEAR is ___.</label><textarea data-k="fhear" rows="1">${esc(get('fhear', ''))}</textarea></div></div>`; break;
+    }
+    case 'dfuture': h = `<div class="kick">Your Desired Future · Step 5 · Adapt &amp; Persevere</div><div class="h-mid">When something blocks you, build a tool.</div>
+      <div class="cards" style="--n:3;margin-bottom:2vh"><div class="c"><b>BLOCKED</b>He couldn’t see underwater.</div><div class="c"><b>TOOL</b>Goggles.</div><div class="c"><b>BLOCKED → TOOL</b>He couldn’t stay long → the Aqua-Lung.</div></div>
+      <div class="frames"><div class="frame"><label>In English learning, one thing that blocks me is ___. A “tool” I can use is ___.</label><textarea data-k="df_tool" rows="1">${esc(get('df_tool', ''))}</textarea></div>
+      <div class="frame"><label>Tomorrow’s first action — WHEN / WHAT / HOW LONG / EVIDENCE</label><textarea data-k="df_action" rows="1" placeholder="At ___, I will ___ for ___ minutes. My evidence will be ___.">${esc(get('df_action', ''))}</textarea></div></div>`; break;
+    case 'exitev': {
+      const items = ['A gist sentence in my own words', 'My paragraph map (6 steps)', 'Problem → solution explained with evidence', 'Read 1 + Read 2 recordings', 'One word I clarified (guess → check)'];
+      h = `<div class="kick">Exit Evidence · What can you show?</div><div class="h-mid">Five things</div>
+        <div class="frames">${items.map((t, i) => `<div class="frame" style="display:flex;align-items:center;gap:.8em"><button class="pill ${get('ex' + i) ? 'on' : ''}" data-chk="ex${i}">${get('ex' + i) ? '✓' : ' '}</button><span style="font-size:1.15em">${t}</span></div>`).join('')}</div>
+        <div class="callout">Which one can’t you show yet? That is where we start next time.</div>`; break;
+    }
+    case 'homework': h = `<div class="kick">Homework · Small, Visible, Checkable</div><div class="h-mid">Three things before next lesson</div>
+      <div class="cards" style="--n:3"><div class="c"><b>1 · WRITE</b>“We protect what we love.” Which ocean animal would you protect? Why? Write 3–4 sentences: your opinion + reasons. Try <i>although</i>.</div>
+      <div class="c"><b>2 · READ</b>Record ONE careful read of the Aqua-Lung paragraph. Use your / and ★ marks.</div>
+      <div class="c"><b>3 · REVIEW</b>The 5 words: see it → say it in 3 seconds. stressful · independent · responsibilities · reflect · adjust</div></div>
+      <div class="callout">Quality + evidence &gt; quantity. Bring all three for the Evidence Check.</div>`; break;
+    case 'model': h = `<div class="kick">Teacher models first</div><div class="h-mid">What is an <span style="color:var(--teal)">Aqua-Lung</span>?</div>
+      <div class="cards" style="--n:3"><div class="c"><b>1 · LOOK AT THE PARTS</b><b style="font-size:1.4em;color:var(--ink)">aqua + lung</b>aqua → aquarium, aquatic<br>lung → 肺</div><div class="c"><b>2 · LOOK AROUND IT</b>“a breathing device … let a diver <span class="w ev">breathe underwater</span> for a long time”</div><div class="c"><b>3 · GUESS → CHECK</b>A machine that works like a “lung” in the water.<br>✓ Check: dictionary / AI.</div></div>
+      <div class="callout">Parts + context → guess → then check.</div>`; break;
+    case 'clarify': {
+      const qs = get('qwords', []).slice().sort((a, b) => a - b).slice(0, 4);
+      h = `<div class="kick">Clarify · Guess first, then check</div><div class="h-mid">Your “not clear” words</div>`;
+      if (!qs.length) h += `<div class="sub">冷读时没有标出词。<br>可以问他：哪一句读完不太确定？或者用 <b>tethered</b>、<b>encyclopedias</b>、<b>documentary</b> 试一试。</div><div class="btnrow">${['tethered', 'encyclopedias', 'documentary'].map(w => `<button class="bigbtn ghost" data-addw="${w}">+ ${w}</button>`).join('')}</div>`;
+      h += `<div class="frames">${qs.map(i => { const w = clean(ALLWORDS[i]); const k = 'cl_' + i; return `<div class="frame"><label>${esc(w)}</label>
+        <textarea data-k="${k}_guess" rows="1" placeholder="My guess (before checking) · 中文也可以">${esc(get(k + '_guess', ''))}</textarea>
+        <div class="choice" style="margin:.4em 0">线索：${['word parts', 'words around it', 'picture', 'I knew it'].map(o => `<button data-c="${k}_clue" data-v="${o}" class="${get(k + '_clue') === o ? 'on' : ''}">${o}</button>`).join('')}</div>
+        <textarea data-k="${k}_check" rows="1" placeholder="After checking, it means…">${esc(get(k + '_check', ''))}</textarea>
+        <div class="choice" style="margin-top:.4em">我的猜测：${['right', 'close', 'wrong'].map(o => `<button data-c="${k}_res" data-v="${o}" class="${get(k + '_res') === o ? 'on' : ''}">${o === 'right' ? '✓ right' : o === 'close' ? '≈ close' : '✗ wrong'}</button>`).join('')}</div></div>`; }).join('')}</div>`;
+      break;
+    }
+    case 'ladder': {
+      const lv = get('key_hint', 0);
+      const rungs = ['What can you see when you look through a keyhole — a little, or everything?', 'Read it again: “a curious man looking through a keyhole, the keyhole of nature”. Who is the curious man? What is he looking at?', '<i>Teacher explains:</i> Through a keyhole you see only a small part of the room. A scientist sees a small part of nature at a time, and he is curious to know more.'];
+      h = `<div class="kick">Think · Inference</div><div class="h-mid">Why does Cousteau say “keyhole”?</div>
+        <div class="quote">“What is a scientist after all? It is a curious man looking through a <span class="w ev">keyhole</span>, the keyhole of nature, trying to know what’s going on.”</div>
+        <div class="ladder">${rungs.map((t, i) => `<div class="rung ${lv > i ? 'show' : ''}"><span class="lv">提示 ${i + 1} · 支持 ${i + 1}</span><br>${t}</div>`).join('')}
+        <div class="btnrow">${lv < 3 ? `<button class="help" id="hintBtn">🆘 需要提示（第 ${lv + 1} 级）</button>` : ''}</div>
+        <div class="frames" style="margin-top:1vh"><div class="frame"><label>My explanation（中文也可以）：</label><textarea data-k="keyhole" rows="1" placeholder="Type here…">${esc(get('keyhole', ''))}</textarea></div></div>
+        <div class="tpanel">自动记录：支持 <b>${lv}</b>　老师 · 编码：${pills('keyhole_code', [0, 1, 2])}</div></div>`; break;
+    }
+    case 'match': {
+      const done = get('matched', []), first = get('firstTry', {});
+      h = `<div class="kick">Problem → Solution</div><div class="h-mid">Match each problem with its solution</div>
+        <div class="match"><div>${PROBLEMS.map(([id, p], i) => `<div class="pcard ${done.includes(id) ? 'done' : ''}" data-p="${id}" style="margin-bottom:1.2vh"><span class="tagn">${i + 1}</span>${p}</div>`).join('')}</div>
+        <div>${SOL_ORDER.map(k => { const [id, , sol] = PROBLEMS[k]; return `<div class="scard ${done.includes(id) ? 'done' : ''}" data-s="${id}" style="margin-bottom:1.2vh">${done.includes(id) ? `<span class="tagn">${PROBLEMS.findIndex(x => x[0] === id) + 1}</span>` : ''}${sol}</div>`; }).join('')}</div></div>
+        <div class="tally">第一次就配对正确：${Object.values(first).filter(v => v).length} / ${Object.keys(first).length}</div>`; break;
+    }
+    case 'explain': h = `<div class="kick">Main task · Explain in your own words</div><div class="h-mid">Why did each solution work?</div>
+      <div class="frames">${PROBLEMS.map(([id, p, sol], i) => `<div class="frame"><label>${i + 1}. ${p} → ${sol}</label>
+        <textarea data-k="ex_${id}" rows="1" placeholder="In my own words… · 中文也可以">${esc(get('ex_' + id, ''))}</textarea>
+        <button class="help" data-sc="ex_${id}">💡 需要句子框架？</button><div class="scaffold ${get('sc_ex_' + id) ? 'show' : ''}" id="sc_ex_${id}">His problem was ___, so ___. The text says: “___”.</div>
+        <div class="tpanel" style="margin-top:.5em">编码 ${pills('code_' + id, [0, 1, 2])}　支持 ${pills('sup_' + id, [3, 2, 1, 0], 's')}　语言 ${pills('lang_' + id, ['英文', '中文'], 's')}</div></div>`).join('')}</div>
+      <div class="tally" id="goal"></div>`; break;
+    case 'progress': {
+      const me = get('prog_me'), t = get('prog_t');
+      const y = v => 30 + (3 - v) * 50;
+      h = `<div class="kick">Surface · See your progress</div><div class="h-mid">How much help did I need today?</div>
+        <div class="sub" style="margin-bottom:1.5vh">Problem → Solution · 3 = teacher showed me · 2 = a hint · 1 = one question · 0 = all by myself</div>
+        <div class="chart"><svg viewBox="0 0 640 210" width="100%">
+          ${[3, 2, 1, 0].map(v => `<line x1="60" x2="620" y1="${y(v)}" y2="${y(v)}" stroke="#e3edf3"/><text x="40" y="${y(v) + 5}" font-size="14" fill="#5e7385" text-anchor="end">${v}</text>`).join('')}
+          ${Array.from({ length: 10 }, (_, k) => `<text x="${90 + k * 58}" y="205" font-size="12" fill="#5e7385" text-anchor="middle">L${25 + k}</text>`).join('')}
+          ${me !== undefined ? `<circle cx="90" cy="${y(me)}" r="11" fill="#10b5a8"/><text x="108" y="${y(me) + 5}" font-size="13" fill="#10b5a8">me</text>` : ''}
+          ${t !== undefined ? `<circle cx="90" cy="${y(t)}" r="6" fill="#f2b134"/>` : ''}
+        </svg></div>
+        <div class="tpanel">他自己选：${pills('prog_me', [3, 2, 1, 0], 's')}　老师观察：${pills('prog_t', [3, 2, 1, 0])}</div>`; break;
+    }
+    case 'feedback': h = `<div class="surface"><div class="em-big">🐉</div><div class="h-big" style="color:var(--sea1)">You reached the surface!</div><div class="sub">You met the leafy sea dragon — just like Cousteau.</div><div class="callout" style="margin-top:1.5vh">Big Idea: Good readers notice what is not clear — and fix it.</div></div>
+      <div class="frames" style="margin-top:3vh"><div class="frame"><label>✅ One thing you really did well today（老师写，要具体）：</label><textarea data-k="fb_good" rows="1">${esc(get('fb_good', ''))}</textarea></div>
+      <div class="frame"><label>➡️ Next step（下节课一开始检查）：</label><textarea data-k="fb_next" rows="1">${esc(get('fb_next', ''))}</textarea></div>
+      <div class="frame"><label>状态 1–5 · NT（没做的环节 + 原因）</label><div class="tpanel" style="margin:0 0 .4em">${pills('energy', [1, 2, 3, 4, 5])}</div><textarea data-k="nt" rows="1" placeholder="例：第 6 轮时间不够，改成口头说">${esc(get('nt', ''))}</textarea></div></div>`; break;
+    case 'summary': h = `<div class="h-mid">📋 课堂记录汇总</div><div class="summary" id="sum"></div>
+      <div class="btnrow"><button class="bigbtn" id="cpy">复制</button><button class="bigbtn ghost" id="dl">下载 .txt</button></div>`; break;
+  }
+  el.innerHTML = h;
+  wire(s);
+  if (idx === r.slides.length - 1 && !gotDex(cur)) put(`dex_${cur}`, 1);
+  let note = ''; for (let k = idx; k >= 0; k--) if (r.slides[k].note) { note = r.slides[k].note; break; }
+  $('note').textContent = '👩‍🏫 ' + note;
+  $('note').classList.toggle('hide', !notesOn);
+  $('stage').scrollTop = 0;
+}
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+let T1 = null, T2 = null;
+function stopTimers() { clearInterval(T1); clearInterval(T2); T1 = T2 = null; if (typeof REC !== 'undefined' && REC && REC.state !== 'inactive') REC.stop(); }
+
+function wire(s) {
+  const el = $('slide');
+  el.querySelectorAll('.pill[data-k]').forEach(p => p.onclick = () => {
+    const k = p.dataset.k, v = isNaN(+p.dataset.v) ? p.dataset.v : +p.dataset.v;
+    if (get(k) === v) delete DB[k]; else DB[k] = v; save();
+    if (s.t === 'progress') return render();
+    p.parentNode.querySelectorAll('.pill').forEach(x => x.classList.toggle('on', String(get(k)) === x.dataset.v));
+    if (s.t === 'explain') goalCheck();
+  });
+  el.querySelectorAll('[data-chk]').forEach(b => b.onclick = () => { const k = b.dataset.chk; put(k, !get(k)); b.classList.toggle('on', !!get(k)); });
+  el.querySelectorAll('textarea').forEach(t => {
+    const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+    fit(); t.oninput = () => { put(t.dataset.k, t.value); fit(); };
+    t.onkeydown = e => e.stopPropagation();
+  });
+  el.querySelectorAll('.choice button').forEach(b => b.onclick = () => {
+    const k = b.dataset.c; if (get(k) === b.dataset.v) delete DB[k]; else DB[k] = b.dataset.v; save();
+    b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', get(k) === x.dataset.v));
+  });
+  el.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { put('sc_' + b.dataset.sc, 1); $('sc_' + b.dataset.sc).classList.add('show'); });
+  el.querySelectorAll('[data-go]').forEach(c => c.onclick = () => openDeck(+c.dataset.go));
+  el.querySelectorAll('[data-chk]').forEach(b => { if (s.t === 'exitev') b.onclick = () => { put(b.dataset.chk, !get(b.dataset.chk)); render(); }; });
+  if (s.timer) $('cdBtn').onclick = () => { clearInterval(T1); let left = s.timer; $('cd').textContent = left; T1 = setInterval(() => { left--; const e = $('cd'); if (!e) return clearInterval(T1); e.textContent = left; e.style.color = left <= 10 ? 'var(--coral)' : 'var(--sea1)'; if (left <= 0) clearInterval(T1); }, 1000); };
+  if (s.t === 'pmap') wirePmap();
+  if (s.t === 'fread') wireRec(s.n);
+  if (s.t === 'diag') el.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => { let a = get('diag', []); const d = b.dataset.dg; a = a.includes(d) ? a.filter(x => x !== d) : (a.length < 3 ? [...a, d] : a); put('diag', a); render(); });
+  if (s.t === 'fmark') wireFmark();
+  if (s.t === 'flash') wireFlash();
+  if (s.t === 'sort') wireSort();
+  if (s.t === 'passage') wirePassage();
+  if (s.t === 'clarify') el.querySelectorAll('[data-addw]').forEach(b => b.onclick = () => { const i = ALLWORDS.findIndex(w => clean(w) === b.dataset.addw); if (i >= 0) { put('qwords', [...get('qwords', []), i]); put('teacherAdded', [...get('teacherAdded', []), b.dataset.addw]); render(); } });
+  if (s.t === 'ladder' && $('hintBtn')) $('hintBtn').onclick = () => { put('key_hint', get('key_hint', 0) + 1); render(); };
+  if (s.t === 'match') wireMatch();
+  if (s.t === 'explain') goalCheck();
+  if (s.t === 'summary') {
+    $('sum').textContent = buildSummary();
+    $('cpy').onclick = () => { const t = buildSummary(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => $('cpy').textContent = '已复制 ✓').catch(() => { const r = document.createRange(); r.selectNode($('sum')); getSelection().removeAllRanges(); getSelection().addRange(r); $('cpy').textContent = '已选中，按 ⌘C'; }); };
+    $('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buildSummary()], { type: 'text/plain' })); a.download = '2026-10-31_StudentC_Lesson25_record.txt'; a.click(); };
+  }
+}
+
+function wirePmap() {
+  document.querySelectorAll('[data-m]').forEach(c => c.onclick = () => {
+    const ord = get('pmapOrder', []), id = c.dataset.m; if (ord.includes(id)) return;
+    const next = PMAP[ord.length][0];
+    if (id === next) { put('pmapOrder', [...ord, id]); render(); }
+    else { put('pmapWrong', get('pmapWrong', 0) + 1); c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong'); const t = document.querySelector('.tally'); if (t) t.textContent = `顺序点错 ${get('pmapWrong')} 次`; }
+  });
+  $('pmReset').onclick = () => { put('pmapOrder', []); render(); };
+}
+function wireFmark() {
+  const pass = $('fpass');
+  const tally = () => { $('fmTally').textContent = `意群断点 ${get('flcut', []).length} 个 · 重读词 ${get('flstress', []).length} 个`; };
+  document.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { pass.dataset.mode = b.dataset.fm; document.querySelectorAll('[data-fm]').forEach(x => { const on = x === b; x.style.background = on ? 'var(--sea1)' : '#fff'; x.style.color = on ? '#fff' : 'var(--ink)'; }); });
+  pass.querySelectorAll('.w').forEach(w => w.onclick = () => { const m = pass.dataset.mode, k = m === 'cut' ? 'flcut' : 'flstress', i = +w.dataset.i; let a = get(k, []); a = a.includes(i) ? a.filter(x => x !== i) : [...a, i]; put(k, a); w.classList.toggle(m); tally(); });
+  $('showModel').onclick = () => { put('flModelShown', 1); pass.querySelectorAll('.w').forEach(w => { if (FL_MODEL_CUTS.includes(+w.dataset.i) && !w.classList.contains('cut')) w.classList.toggle('model'); }); };
+  $('clrMarks').onclick = () => { put('flcut', []); put('flstress', []); render(); };
+  tally();
+}
+let REC = null, AUD = {};
+function wireRec(n) {
+  if (AUD[n]) $('aud' + n).innerHTML = `<audio controls src="${AUD[n]}"></audio>`;
+  $('recBtn').onclick = async () => {
+    if (REC) { REC.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = []; REC = new MediaRecorder(stream); const t0 = Date.now();
+      REC.ondataavailable = e => chunks.push(e.data);
+      REC.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearInterval(T2); put('rec' + n + 'Secs', Math.round((Date.now() - t0) / 1000)); AUD[n] = URL.createObjectURL(new Blob(chunks, { type: REC.mimeType || 'audio/webm' })); REC = null; const b = $('recBtn'); if (b) { b.textContent = '⏺ 重新录音'; $('aud' + n).innerHTML = `<audio controls src="${AUD[n]}"></audio>`; } };
+      REC.start(); $('recBtn').textContent = '⏹ 停止';
+      T2 = setInterval(() => { const e = $('rtm'); if (e) e.textContent = fmt((Date.now() - t0) / 1000); }, 300);
+    } catch (e) { $('recMsg').textContent = '这里用不了麦克风，请用手机录音。'; }
+  };
+}
+function wireFlash() {
+  const i = get('flashIdx', 0) % 5, w = WORDS5[i], t0 = Date.now();
+  T1 = setInterval(() => { const s = (Date.now() - t0) / 1000; const e = $('ft'); if (!e) return; e.textContent = s.toFixed(1); e.style.color = s > 3 ? 'var(--coral)' : 'var(--sea1)'; if (s > 9) clearInterval(T1); }, 100);
+  document.querySelectorAll('.mark button').forEach(b => b.onclick = () => { put('flash_' + w, b.dataset.v); render(); });
+  $('fnext').onclick = () => { put('flashIdx', (i + 1) % 5); render(); };
+  $('fprev').onclick = () => { put('flashIdx', (i + 4) % 5); render(); };
+}
+function wireSort() {
+  document.querySelectorAll('.animal').forEach(a => {
+    a.onclick = () => { const k = 'sort_' + a.dataset.a, st = get(k, ''); const nx = st === '' ? 'seen' : st === 'seen' ? 'never' : ''; if (nx) put(k, nx); else { delete DB[k]; save(); } render(); };
+  });
+  document.querySelectorAll('[data-fav]').forEach(b => b.onclick = e => { e.stopPropagation(); put('fav', get('fav') === b.dataset.fav ? '' : b.dataset.fav); render(); });
+}
+function wirePassage() {
+  const tally = () => { const qs = get('qwords', []); $('tally').textContent = `标出不懂：${qs.length} 个${qs.length ? '（' + qs.slice().sort((a, b) => a - b).map(i => clean(ALLWORDS[i])).join(', ') + '）' : ''}`; };
+  document.querySelectorAll('#pass .w').forEach(w => w.onclick = () => { const i = +w.dataset.i; let a = get('qwords', []); a = a.includes(i) ? a.filter(x => x !== i) : [...a, i]; put('qwords', a); w.classList.toggle('q'); tally(); });
+  tally();
+  $('tbtn').onclick = () => {
+    if (T2) { clearInterval(T2); T2 = null; $('tbtn').textContent = '重新计时'; return; }
+    const t0 = Date.now(); $('tbtn').textContent = '⏹ 读完了';
+    T2 = setInterval(() => { const s = (Date.now() - t0) / 1000; put('readSecs', Math.round(s)); $('tm').textContent = fmt(s); }, 500);
+  };
+}
+let selP = null;
+function wireMatch() {
+  document.querySelectorAll('.pcard:not(.done)').forEach(p => p.onclick = () => { selP = p.dataset.p; document.querySelectorAll('.pcard').forEach(x => x.classList.toggle('sel', x === p)); });
+  document.querySelectorAll('.scard:not(.done)').forEach(c => c.onclick = () => {
+    if (!selP) return;
+    const first = get('firstTry', {});
+    if (c.dataset.s === selP) { if (!(selP in first)) first[selP] = true; put('firstTry', first); put('matched', [...get('matched', []), selP]); selP = null; render(); }
+    else { if (!(selP in first)) { first[selP] = false; put('firstTry', first); } c.classList.remove('wrong'); void c.offsetWidth; c.classList.add('wrong'); const tl = document.querySelector('.tally'); if (tl) tl.textContent = `第一次就配对正确：${Object.values(first).filter(v => v).length} / ${Object.keys(first).length}`; }
+  });
+}
+function goalCheck() {
+  const ok = PROBLEMS.filter(([id]) => get('code_' + id) === 2 && get('sup_' + id) !== undefined && get('sup_' + id) <= 1).length;
+  const e = $('goal'); if (e) e.textContent = `本节达标标准：至少 3 组“编码 2 且支持 ≤ 1”。目前 ${ok} / 4 组${ok >= 3 ? ' ✅ 达标' : ''}`;
+}
+
+// ---------- summary ----------
+function buildSummary() {
+  const v = k => (get(k) === undefined || get(k) === '' ? '—' : get(k));
+  const L = ['Student C · 第 25 课 · 2026-10-31 · Oxford Discover 3 Unit 18 Cousteau', ''];
+  L.push('【主目标】问题 → 解决，用自己的话说并指出依据 · 达标：≥3 组编码 2 且支持 ≤ 1 · 起始支持 2');
+  L.push('', '【5 词秒认（3 秒）】' + WORDS5.map(w => `${w} ${get('flash_' + w) === 'ok' ? '✓' : get('flash_' + w) === 'no' ? '✗' : '—'}`).join('  '));
+  L.push('', '【Evidence Check · 第 24 课一周计划】', `  计划：${v('evc_0')}`, `  实际：${v('evc_1')}`, `  证据：${v('evc_2')}`, `  帮到 / 挡住：${v('evc_3')}`);
+  L.push('', '【Big Question · 他自己的想法】', `  1. ${v('bq_0')}`, `  2. ${v('bq_1')}`, `  预测：${v('bq_2')}`);
+  const seen = ANIMALS.filter(([, t]) => get('sort_' + t) === 'seen').map(a => a[1]), never = ANIMALS.filter(([, t]) => get('sort_' + t) === 'never').map(a => a[1]);
+  L.push(`【海洋动物】见过：${seen.join(', ') || '—'}｜没见过：${never.join(', ') || '—'}｜最感兴趣：${v('fav')}`, `  理由：${v('favwhy')}`);
+  const qs = get('qwords', []).slice().sort((a, b) => a - b).map(i => clean(ALLWORDS[i]));
+  L.push('', '【冷读】', `  用时：${get('readSecs') ? fmt(get('readSecs')) : '—'}`, `  自己标出不懂：${qs.length} 个 ${qs.join(', ')}`);
+  if (get('teacherAdded', []).length) L.push(`  （其中老师补充的词：${get('teacherAdded').join(', ')}）`);
+  L.push(`  Gist：${v('gist_0')}`, `  Gist 编码：${v('gist_code')} · 语言：${v('gist_lang')}`);
+  L.push('', `【Paragraph Map】${get('pmapOrder', []).length} / 6 · 顺序点错 ${get('pmapWrong', 0)} 次`, `  转折点：${v('turn')}`);
+  L.push('', '【Clarify · 先猜再查】');
+  get('qwords', []).slice().sort((a, b) => a - b).slice(0, 4).forEach(i => { const k = 'cl_' + i; L.push(`  ${clean(ALLWORDS[i])}：猜 ${v(k + '_guess')} · 线索 ${v(k + '_clue')} · 查到 ${v(k + '_check')} · ${v(k + '_res')}`); });
+  L.push('', '【keyhole 推断】', `  提示用了 ${get('key_hint', 0)} 级（= 支持 ${get('key_hint', 0)}）· 编码 ${v('keyhole_code')}`, `  他的解释：${v('keyhole')}`);
+  const first = get('firstTry', {});
+  L.push('', `【问题 → 解决】第一次配对正确 ${Object.values(first).filter(x => x).length} / ${Object.keys(first).length}`);
+  PROBLEMS.forEach(([id, p], i) => L.push(`  ${i + 1}. 编码 ${v('code_' + id)} · 支持 ${v('sup_' + id)} · ${v('lang_' + id)}${get('sc_ex_' + id) ? ' · 用了句子框架' : ''}`, `     ${v('ex_' + id)}`));
+  const ok = PROBLEMS.filter(([id]) => get('code_' + id) === 2 && get('sup_' + id) !== undefined && get('sup_' + id) <= 1).length;
+  L.push(`  → 达标组数 ${ok} / 4 ${ok >= 3 ? '✅' : ''}`);
+  L.push('', '【60 秒复述】', `  编码 ${v('sum60_code')} · ${v('sum60_lang')}`, `  关键词：${v('sum60_0')}`);
+  L.push('', '【Reading Fluency · Aqua-Lung 段】', `  Read 1 用时 ${get('rec1Secs') ? get('rec1Secs') + ' 秒' : '—'} · Read 2 用时 ${get('rec2Secs') ? get('rec2Secs') + ' 秒' : '—'}`, `  诊断：${get('diag', []).join('、') || '—'} · 要先改的词：${v('diagWords')}`, `  他自己划的意群 ${get('flcut', []).length} 个 · 重读词 ${get('flstress', []).length} 个${get('flModelShown') ? ' · 看过老师的意群' : ''}`);
+  ['Accuracy', 'Chunking', 'Stress', 'Prosody'].forEach(r => L.push(`  ${r.padEnd(9)} ${v('fs1_' + r)} → ${v('fs2_' + r)}`));
+  L.push(`  听得到的进步：${v('fhear')}`);
+  L.push('', '【Desired Future】', `  挡住我的 / 工具：${v('df_tool')}`, `  明天第一步：${v('df_action')}`);
+  L.push(`【Exit Evidence】${['gist', 'map', 'problem→solution', '2 recordings', 'clarified word'].filter((_, i) => get('ex' + i)).join('、') || '—'}`);
+  const chks = ['有观点', '有理由', '用了 although / because', '用上了课文或冷知识里的信息'].filter((_, i) => get(`view_chk${i}`));
+  L.push('', '【作业】写 3–4 句 We protect what we love · 录一次 Aqua-Lung 段 · 复习 5 个词');
+  L.push('', '【我需要的帮助】他自己 ' + v('prog_me') + ' · 老师 ' + v('prog_t'));
+  L.push('', '【反馈】', `  做到的：${v('fb_good')}`, `  下一步（下节课检查）：${v('fb_next')}`, `  状态：${v('energy')} · NT：${v('nt')}`);
+  return L.join('\n');
+}
+
+// ---------- nav ----------
+function move(d) {
+  const n = ROUNDS[cur].slides.length;
+  if (idx + d >= n) { if (cur < ROUNDS.length - 1) { cur++; idx = 0; } else return; }
+  else if (idx + d < 0) { if (cur > 0) { cur--; idx = ROUNDS[cur].slides.length - 1; } else return; }
+  else idx += d;
+  render();
+}
+$('home').onclick = goHub;
+$('prev').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('fsm').onclick = () => { fs = Math.max(.6, fs - .1); render(); };
+$('fsp').onclick = () => { fs = Math.min(1.6, fs + .1); render(); };
+$('ntog').onclick = () => { notesOn = !notesOn; $('note').classList.toggle('hide', !notesOn); };
+$('toSummary').onclick = () => openDeck(ROUNDS.length - 1, ROUNDS[ROUNDS.length - 1].slides.length - 1);
+$('resetAll').onclick = () => { if (confirm('清空这台设备上第 25 课的所有记录？（无法恢复）')) { DB = {}; save(); buildHub(); } };
+document.addEventListener('keydown', e => {
+  if ($('deck').style.display !== 'flex') return;
+  if (e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); move(1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); move(-1); }
+  if (e.key === 'Escape') goHub();
+  if (e.key.toLowerCase() === 'n') $('ntog').click();
+});
+buildHub();
+const hp = new URLSearchParams(location.hash.slice(1));
+if (hp.has('r')) openDeck(Math.min(ROUNDS.length, +hp.get('r')) - 1, Math.max(0, (+hp.get('s') || 1) - 1));
+</script>
+</body>
+</html>
