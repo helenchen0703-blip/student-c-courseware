@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-Minute Reading</title>
+<style>
+:root{
+  --bg:#f6f4ef; --card:#ffffff; --ink:#1f2328; --muted:#5f6670; --line:#e3ded3;
+  --accent:#1f6f78; --accent-soft:#e1f0f0; --good:#2f7d3a; --good-soft:#e5f3e6;
+  --warn:#b26a00; --warn-soft:#fbefd9; --bad:#b23a3a; --bad-soft:#f8e3e3;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181b; --card:#1f2226; --ink:#e8e6e1; --muted:#a3a8ae; --line:#33373c;
+    --accent:#5cb8c2; --accent-soft:#1d3336; --good:#6cc479; --good-soft:#1d3121;
+    --warn:#e8a845; --warn-soft:#3a2e18; --bad:#e57b7b; --bad-soft:#3a2020;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:4px 0 2px}
+h2{font-size:20px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+.zh{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.big{padding:14px 18px;font-size:18px;width:100%}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.slot{border:1px dashed var(--line);border-radius:12px;padding:12px;text-align:center;min-height:96px}
+.slot.done{border-style:solid;background:var(--good-soft)}
+.slot b{display:block;font-size:15px}
+.slot .n{font-size:22px;font-weight:700}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input[type=text],textarea{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:64px}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper span{min-width:36px;text-align:center;font-size:22px;font-weight:700}
+.timer{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:1px;margin:4px 0}
+.timer.check{color:var(--warn)} .timer.over{color:var(--bad)}
+.phase{display:flex;gap:6px;margin:6px 0 14px}
+.phase div{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:var(--bg);color:var(--muted);font-size:14px}
+.phase div.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.phase div.past{color:var(--good)}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.qgrid button{padding:14px 6px;font-size:17px}
+.qgrid button.done{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.qgrid button small{display:block;font-size:12px}
+.hint{background:var(--accent-soft);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+.qcheck{border-top:1px solid var(--line);padding:12px 0}
+.qcheck:first-child{border-top:0}
+.marks{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.marks button.sel.ok{background:var(--good-soft);border-color:var(--good);color:var(--good);font-weight:700}
+.marks button.sel.guess{background:var(--warn-soft);border-color:var(--warn);color:var(--warn);font-weight:700}
+.marks button.sel.no{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chips button{padding:6px 10px;font-size:14px;border-radius:999px}
+.chips button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.qtime{color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.stats div{background:var(--bg);border-radius:10px;padding:10px 4px}
+.stats b{display:block;font-size:24px}
+.praise li{margin:4px 0}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin:8px 0 2px}
+.bars div{flex:1;border-radius:6px 6px 0 0;position:relative;min-height:4px}
+.bars div span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--muted)}
+.barlab{display:flex;gap:6px}.barlab span{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+.legend{font-size:13px;color:var(--muted)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:middle}
+.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:28px;font-size:14px}
+.foot button{font-size:14px;padding:8px 10px}
+.warnmsg{color:var(--bad);font-size:14px;margin-top:6px}
+.compare th,.compare td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;font-size:14px}
+.compare{border-collapse:collapse;width:100%}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+/* 10-Minute Reading — a timer + self-check record for 3 reading practices this week.
+   He uses a reading passage from his own school workbook (paper). This page keeps time,
+   records how long each question took, and turns his self-check into a one-screen record
+   to screenshot for mom (instead of photographing every page). Stored only in this browser. */
+
+const KEY = 'reading10_v1';
+const LIMIT = 600;                 // 10 minutes
+const CHECK_AT = 60;               // last minute = check time
+const PLAN = ['Mon 周一','Wed 周三','Fri 周五'];
+const CAUSES = [
+  ['fast','Read too fast 读太快'],
+  ['stem','Misread the question 题干读错'],
+  ['word','Didn\'t know a word 词不认识'],
+  ['evidence','Didn\'t find evidence 没回原文找依据'],
+  ['other','Other 其他']
+];
+
+let store = load();
+let S = {};                        // current session draft
+let tick = null;
+
+function load(){
+  try{ const v = JSON.parse(localStorage.getItem(KEY)); if(v && Array.isArray(v.sessions)) return v; }catch(e){}
+  return {sessions:[]};
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function mmss(sec){ const neg = sec < 0; sec = Math.abs(Math.round(sec)); return (neg?'+':'') + Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); }
+function today(){ const d = new Date(); return (d.getMonth()+1) + '/' + d.getDate(); }
+function now(){ return Date.now()/1000; }
+
+/* ---------- HOME ---------- */
+function home(){
+  stopTick();
+  const ss = store.sessions;
+  const slots = [0,1,2].map(i=>{
+    const s = ss[i];
+    if(!s) return `<div class="slot"><b>Practice ${i+1}</b><span class="zh">${PLAN[i]}</span><div class="zh" style="margin-top:8px">not yet 还没做</div></div>`;
+    return `<div class="slot done"><b>Practice ${i+1} · ${esc(s.date)}</b>
+      <div class="n">${s.correct}/${s.n}</div><span class="zh">${mmss(s.used)} used</span></div>`;
+  }).join('');
+  const extra = ss.length > 3 ? `<p class="zh">Extra practices: ${ss.length-3} 次额外练习</p>` : '';
+  $('#app').innerHTML = `
+    <h1>10-Minute Reading</h1>
+    <p class="sub">Fast <i>and</i> right. 又快又准。 This week: 3 passages, 10 minutes each, on 3 different days.</p>
+    <div class="slots">${slots}</div>${extra}
+    <div class="card">
+      <h2>Before you start 开始前</h2>
+      <ul>
+        <li>Pick <b>one reading passage</b> from your school workbook or a practice paper. 从练习册里选一篇阅读。</li>
+        <li>Have a pen ready. Do the questions <b>on paper</b>. 题目在纸上做。</li>
+        <li>Keep the answer key closed until the timer ends. 做完再看答案。</li>
+      </ul>
+      <button class="primary big" onclick="setup()">Start practice ${Math.min(ss.length+1,9)} →</button>
+    </div>
+    ${ss.length ? compareTable() : ''}
+    <div class="foot">
+      <button onclick="teacherCopy()">Teacher · copy record 老师 · 复制记录</button>
+      <button id="rst" onclick="resetAll(this)">Reset all 清空</button>
+    </div>`;
+}
+
+/* ---------- SETUP ---------- */
+function setup(){
+  S = {n:5, source:'', date:today()};
+  $('#app').innerHTML = `
+    <h1>Practice ${store.sessions.length+1}</h1>
+    <p class="sub">${esc(S.date)}</p>
+    <div class="card">
+      <label>Which passage? 哪一篇？</label>
+      <input type="text" id="src" placeholder="e.g. Workbook p.23, Passage B">
+      <label>How many questions? 几道题？</label>
+      <div class="stepper">
+        <button onclick="stepN(-1)">−</button><span id="nn">${S.n}</span><button onclick="stepN(1)">+</button>
+      </div>
+      <div class="hint">When you press Start, the 10 minutes begin.<br>
+        <b>① Questions first</b> – read every question, circle the key words.<br>
+        <b>② Read &amp; answer</b> – tap a question number each time you finish one.<br>
+        <b>③ Check</b> – use the last minute to check. If time runs out, keep going: the page just records the extra time.</div>
+      <button class="primary big" onclick="startRun()">Start 10:00 ▶</button>
+    </div>
+    <div class="foot"><button onclick="home()">← Back</button></div>`;
+}
+function stepN(d){ S.n = Math.max(1, Math.min(15, S.n + d)); $('#nn').textContent = S.n; }
+
+/* ---------- RUN ---------- */
+function startRun(){
+  S.source = $('#src').value.trim();
+  Object.assign(S, {phase:1, start:now(), paused:0, pauseAt:null, pauses:0,
+    stemDone:null, qTimes:{}, order:[], lastMark:null, checkStart:null, end:null});
+  drawRun(); tick = setInterval(updTimer, 250);
+}
+function elapsed(){ const t = S.pauseAt ?? now(); return t - S.start - S.paused; }
+function updTimer(){
+  const el = $('#tm'); if(!el) return;
+  const left = LIMIT - elapsed();
+  el.textContent = left >= 0 ? mmss(left) : mmss(left);
+  el.className = 'timer' + (left < 0 ? ' over' : left <= CHECK_AT ? ' check' : '');
+  const note = $('#tnote');
+  if(note) note.textContent = S.pauseAt ? 'Paused 已暂停' :
+    left < 0 ? 'Over time – keep going, it is recorded. 超时了，继续做，会记下来' :
+    left <= CHECK_AT ? 'Last minute: check time! 最后一分钟：检查' : '';
+}
+function drawRun(){
+  const ph = S.phase;
+  const cls = i => i === ph ? 'on' : i < ph ? 'past' : '';
+  let body = '';
+  if(ph === 1){
+    body = `<div class="hint">Read <b>only the questions</b> first. Circle the key words on paper (who / why / which paragraph / NOT / main idea …). 先只读题干，圈出关键词。</div>
+      <button class="primary big" onclick="stemDone()">Done – key words circled →</button>`;
+  } else if(ph === 2){
+    const btns = Array.from({length:S.n},(_,i)=>{
+      const q = i+1, t = S.qTimes[q];
+      return `<button class="${t!=null?'done':''}" onclick="markQ(${q})">Q${q}${t!=null?`<small>${mmss(t)}</small>`:''}</button>`;
+    }).join('');
+    const all = Object.keys(S.qTimes).length === S.n;
+    body = `<div class="hint">Tap a number <b>right after</b> you finish that question. 做完一题就点一下。Tapped by mistake? Tap again to undo.</div>
+      <div class="qgrid">${btns}</div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" style="flex:1" onclick="toCheck()" ${all?'':'disabled'}>All answered → Check ③</button>
+      </div>`;
+  } else {
+    body = `<div class="hint">Check: go back to the questions. Is your answer proved by a sentence in the text? 回原文核对：每个答案都能在原文找到依据吗？</div>
+      <label>Answers I changed while checking 检查时改了几个答案</label>
+      <div class="stepper"><button onclick="chg(-1)">−</button><span id="cg">${S.changed||0}</span><button onclick="chg(1)">+</button></div>
+      <button class="primary big" style="margin-top:14px" onclick="finishRun()">Finished ■ Stop the clock</button>`;
+  }
+  $('#app').innerHTML = `
+    <div class="card">
+      <div class="phase"><div class="${cls(1)}">① Questions</div><div class="${cls(2)}">② Read &amp; answer</div><div class="${cls(3)}">③ Check</div></div>
+      <div class="timer" id="tm">10:00</div>
+      <p class="zh" id="tnote" style="text-align:center;min-height:22px;margin:0 0 8px"></p>
+      ${body}
+    </div>
+    <div class="foot">
+      <button onclick="togglePause()">${S.pauseAt?'▶ Resume 继续':'⏸ Pause (only if interrupted) 被打断才暂停'}</button>
+      <button onclick="if(confirm('Quit this practice? 放弃这次练习？')) home()">Quit</button>
+    </div>`;
+  updTimer();
+}
+function stemDone(){ S.stemDone = elapsed(); S.lastMark = S.stemDone; S.phase = 2; drawRun(); }
+function markQ(q){
+  if(S.pauseAt) return;
+  if(S.qTimes[q] != null){                      // undo
+    delete S.qTimes[q]; S.order = S.order.filter(x=>x!==q);
+    S.lastMark = S.order.length ? S.marks[S.order[S.order.length-1]] : S.stemDone;
+  } else {
+    const t = elapsed(); S.qTimes[q] = t - S.lastMark; S.lastMark = t;
+    S.marks = S.marks || {}; S.marks[q] = t; S.order.push(q);
+  }
+  drawRun();
+}
+function toCheck(){ S.checkStart = elapsed(); S.phase = 3; drawRun(); }
+function chg(d){ S.changed = Math.max(0,(S.changed||0)+d); $('#cg').textContent = S.changed; }
+function togglePause(){
+  if(S.pauseAt){ S.paused += now() - S.pauseAt; S.pauseAt = null; }
+  else { S.pauseAt = now(); S.pauses++; }
+  drawRun();
+}
+function finishRun(){
+  S.end = elapsed(); stopTick();
+  S.used = Math.round(S.end);
+  S.checkSec = Math.round(S.end - S.checkStart);
+  S.res = {}; S.cause = {}; S.ev = {};
+  drawCheck();
+}
+function stopTick(){ if(tick){ clearInterval(tick); tick = null; } }
+
+/* ---------- SELF-CHECK ---------- */
+function drawCheck(msg){
+  const rows = Array.from({length:S.n},(_,i)=>{
+    const q = i+1, r = S.res[q];
+    const mk = (v,cls,txt) => `<button class="${r===v?'sel '+cls:''}" onclick="setRes(${q},'${v}')">${txt}</button>`;
+    let more = '';
+    if(r === 'no'){
+      more = `<div class="zh">Why wrong? 为什么错？</div>
+        <div class="chips">${CAUSES.map(([k,t])=>`<button class="${S.cause[q]===k?'sel':''}" onclick="setCause(${q},'${k}')">${t}</button>`).join('')}</div>
+        <div class="zh">Which sentence in the text proves the right answer? 原文哪一句能证明正确答案？(English or 中文)</div>
+        <input type="text" value="${esc(S.ev[q]||'')}" oninput="S.ev[${q}]=this.value" placeholder="Paragraph __ : …">`;
+    }
+    return `<div class="qcheck"><b>Q${q}</b> <span class="qtime">took ${mmss(S.qTimes[q]??0)}</span>
+      <div class="marks">${mk('ok','ok','✓ Right')}${mk('guess','guess','✓ Right, but I guessed 蒙对的')}${mk('no','no','✗ Wrong')}</div>${more}</div>`;
+  }).join('');
+  $('#app').innerHTML = `
+    <h1>Check with the key</h1>
+    <p class="sub">Now open the answer key. Be honest – a wrong answer you understand is worth more than a lucky right one. 现在对答案。</p>
+    <div class="card">${rows}${msg?`<div class="warnmsg">${msg}</div>`:''}</div>
+    <button class="primary big" onclick="toReflect()">Next →</button>`;
+}
+function setRes(q,v){ S.res[q] = v; if(v!=='no'){ delete S.cause[q]; } drawCheck(); }
+function setCause(q,k){ S.cause[q] = k; drawCheck(); }
+function toReflect(){
+  for(let q=1;q<=S.n;q++){
+    if(!S.res[q]) return drawCheck(`Mark Q${q} first. 先标出 Q${q} 的对错。`);
+    if(S.res[q]==='no' && !S.cause[q]) return drawCheck(`Pick a reason for Q${q}. 选一下 Q${q} 错的原因。`);
+  }
+  const counts = {}; Object.values(S.cause).forEach(c=>counts[c]=(counts[c]||0)+1);
+  const top = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  const ideas = {
+    fast:'Slow down on the question stem: read it once more before I choose.',
+    stem:'Circle the question word (who / why / NOT / for) before reading the options.',
+    word:'Guess a new word from word parts and the sentence, then check.',
+    evidence:'Underline the sentence in the text before I choose an answer.',
+    other:''
+  };
+  const sug = top ? ideas[top[0]] : 'Keep the same steps, and try to save 1 minute for checking.';
+  $('#app').innerHTML = `
+    <h1>One thing for next time</h1>
+    <div class="card">
+      <label>Next time I will … 下次我会……</label>
+      <textarea id="nx">${esc(sug)}</textarea>
+      <p class="zh">This is only a suggestion based on your answers. Change it into your own words. 这是根据你的答题给的建议，改成你自己的话。</p>
+    </div>
+    <button class="primary big" onclick="saveSession()">Save &amp; see my record →</button>`;
+}
+
+/* ---------- RESULT ---------- */
+function saveSession(){
+  const res = S.res;
+  const s = {
+    date:S.date, source:S.source, n:S.n, used:S.used,
+    stem:Math.round(S.stemDone||0), check:S.checkSec, changed:S.changed||0, pauses:S.pauses,
+    qTimes:Object.fromEntries(Object.entries(S.qTimes).map(([k,v])=>[k,Math.round(v)])),
+    res, cause:S.cause, ev:S.ev,
+    correct:Object.values(res).filter(v=>v==='ok'||v==='guess').length,
+    guessed:Object.values(res).filter(v=>v==='guess').length,
+    next:$('#nx').value.trim()
+  };
+  store.sessions.push(s); save();
+  result(store.sessions.length-1);
+}
+function praise(s, prev){
+  const out = [];
+  if(s.used <= LIMIT) out.push(`You finished in <b>${mmss(s.used)}</b> – inside the 10 minutes.`);
+  if(s.stem >= 20) out.push(`You spent <b>${mmss(s.stem)}</b> reading the questions first before the passage.`);
+  if(s.check >= 30) out.push(`You saved <b>${mmss(s.check)}</b> for checking${s.changed?` and changed ${s.changed} answer${s.changed>1?'s':''}`:''}.`);
+  const wrong = Object.keys(s.res).filter(q=>s.res[q]==='no');
+  const withEv = wrong.filter(q=>(s.ev[q]||'').trim().length>2);
+  if(wrong.length && withEv.length === wrong.length) out.push(`For every wrong answer (${wrong.length}), you found the sentence that proves the right one.`);
+  if(s.guessed) out.push(`You were honest about ${s.guessed} guess${s.guessed>1?'es':''} – now we know which "right" answers are not safe yet.`);
+  if(prev){
+    const a1 = prev.correct/prev.n, a2 = s.correct/s.n;
+    if(a2 > a1) out.push(`Accuracy went up: <b>${Math.round(a1*100)}% → ${Math.round(a2*100)}%</b>.`);
+    else if(a2 >= a1 && s.used < prev.used) out.push(`Same accuracy or better, and <b>${mmss(prev.used - s.used)}</b> faster than last time.`);
+  }
+  if(!out.length) out.push(`You finished the whole practice and checked every answer – that record is what we need to see what to work on.`);
+  return out;
+}
+function speedNotes(s){
+  const ts = Object.values(s.qTimes); if(!ts.length) return '';
+  const avg = ts.reduce((a,b)=>a+b,0)/ts.length;
+  const fastWrong = Object.keys(s.res).filter(q=>s.res[q]==='no' && s.qTimes[q]!=null && s.qTimes[q] < avg*0.6);
+  if(!fastWrong.length) return '';
+  return `<div class="hint">Look: ${fastWrong.map(q=>`Q${q} (${mmss(s.qTimes[q])})`).join(', ')} – wrong, and much quicker than your average (${mmss(avg)}). Was it "too fast" or "didn't understand"? Talk about it in class. 这几题错了，而且比平均快很多：是太快，还是没懂？</div>`;
+}
+function qBars(s){
+  const ts = Array.from({length:s.n},(_,i)=>s.qTimes[i+1]||0);
+  const mx = Math.max(...ts,1);
+  const col = q => s.res[q]==='no' ? 'var(--bad)' : s.res[q]==='guess' ? 'var(--warn)' : 'var(--good)';
+  return `<div class="bars">${ts.map((t,i)=>`<div style="height:${Math.max(4,t/mx*80)}px;background:${col(i+1)}"><span>${mmss(t)}</span></div>`).join('')}</div>
+    <div class="barlab">${ts.map((_,i)=>`<span>Q${i+1}</span>`).join('')}</div>
+    <div class="legend"><span class="sw" style="background:var(--good)"></span>right<span class="sw" style="background:var(--warn)"></span>guessed<span class="sw" style="background:var(--bad)"></span>wrong</div>`;
+}
+function result(i){
+  const s = store.sessions[i], prev = store.sessions[i-1];
+  const causeTxt = Object.entries(s.cause).map(([q,c])=>`Q${q}: ${CAUSES.find(x=>x[0]===c)[1]}`).join('<br>') || 'No wrong answers 全对';
+  $('#app').innerHTML = `
+    <h1>Practice ${i+1} · ${esc(s.date)}</h1>
+    <p class="sub">${esc(s.source||'')} &nbsp;📸 Screenshot this screen and send it to mom. 截图这一屏发给妈妈就好。</p>
+    <div class="card">
+      <div class="stats">
+        <div><b>${s.correct}/${s.n}</b><span class="zh">right 对</span></div>
+        <div><b>${mmss(s.used)}</b><span class="zh">time used 用时</span></div>
+        <div><b>${mmss(s.check)}</b><span class="zh">checking 检查</span></div>
+      </div>
+      <h2 style="margin-top:16px;font-size:16px">Time for each question 每题用时</h2>
+      ${qBars(s)}
+    </div>
+    ${speedNotes(s)}
+    <div class="card">
+      <h2 style="font-size:16px">What you did well 做到了</h2>
+      <ul class="praise">${praise(s,prev).map(p=>`<li>${p}</li>`).join('')}</ul>
+      <h2 style="font-size:16px">Why wrong 错因</h2><p style="margin:0">${causeTxt}</p>
+      <h2 style="font-size:16px;margin-top:12px">Next time 下次</h2><p style="margin:0">${esc(s.next)}</p>
+    </div>
+    <button class="primary big" onclick="home()">Done ✓</button>`;
+  window.scrollTo(0,0);
+}
+function compareTable(){
+  const rows = store.sessions.map((s,i)=>{
+    const top = Object.values(s.cause); const c = {}; top.forEach(x=>c[x]=(c[x]||0)+1);
+    const t = Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+    return `<tr><td><a href="#" onclick="result(${i});return false">${i+1}</a></td><td>${esc(s.date)}</td><td>${s.correct}/${s.n}${s.guessed?` (${s.guessed}?)`:''}</td><td>${mmss(s.used)}</td><td>${mmss(s.check)}</td><td>${t?CAUSES.find(x=>x[0]===t[0])[1].split(' ').slice(-1)[0]:'—'}</td></tr>`;
+  }).join('');
+  return `<div class="card"><h2>Fast and right? 又快又准了吗？</h2>
+    <table class="compare"><tr><th>#</th><th>Date</th><th>Right</th><th>Time</th><th>Check</th><th>Main reason</th></tr>${rows}</table>
+    <p class="zh">Tap a number to see that record again. (?) = guessed 蒙对的</p></div>`;
+}
+
+/* ---------- TEACHER ---------- */
+function teacherCopy(){
+  const lines = ['10-Minute Reading · record'];
+  store.sessions.forEach((s,i)=>{
+    lines.push(`\nPractice ${i+1} · ${s.date} · ${s.source||'(no source)'}`);
+    lines.push(`Right ${s.correct}/${s.n} (guessed ${s.guessed}) · used ${mmss(s.used)} · questions-first ${mmss(s.stem)} · check ${mmss(s.check)} · changed ${s.changed} · pauses ${s.pauses}`);
+    for(let q=1;q<=s.n;q++){
+      const c = s.cause[q] ? ` · ${s.cause[q]}` : '';
+      const e = s.ev[q] ? ` · evidence: ${s.ev[q]}` : '';
+      lines.push(`  Q${q} ${mmss(s.qTimes[q]||0)} ${s.res[q]}${c}${e}`);
+    }
+    lines.push(`Next time: ${s.next}`);
+  });
+  const txt = lines.join('\n');
+  const done = () => alert('Copied 已复制');
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(done, ()=>prompt('Copy:', txt));
+  else prompt('Copy:', txt);
+}
+function resetAll(b){
+  if(b.dataset.arm){ store = {sessions:[]}; save(); home(); return; }
+  b.dataset.arm = 1; b.textContent = 'Tap again to clear everything 再点一次清空';
+  setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent = 'Reset all 清空'; } }, 4000);
+}
+
+home();
+</script>
+</body>
+</html>
